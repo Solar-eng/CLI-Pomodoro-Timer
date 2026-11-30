@@ -12,9 +12,10 @@ Hepsi aynı akışı izler: **25 dk çalış → 5 dk kısa mola**, her 4 seans�
 
 ## ⬇️ Hemen indir (Windows)
 
-[![Windows için indir](https://img.shields.io/badge/⬇_Odak.exe_indir-Windows_10%2F11-ff7a59?style=for-the-badge)](../../raw/main/indir/Odak-1.0.0-win-x64.zip)
+[![Windows için indir](https://img.shields.io/badge/⬇_Odak.exe_indir-Windows_10%2F11-ff7a59?style=for-the-badge)](https://github.com/Solar-eng/CLI-Pomodoro-Timer/releases/download/v1.0.0/Odak-1.0.0-win-x64.zip)
 
-[**`Odak-1.0.0-win-x64.zip`**](../../raw/main/indir/Odak-1.0.0-win-x64.zip) — 41 MB · kurulum yok, .NET gerekmez
+[**`Odak-1.0.0-win-x64.zip`**](https://github.com/Solar-eng/CLI-Pomodoro-Timer/releases/download/v1.0.0/Odak-1.0.0-win-x64.zip) — 41 MB · kurulum yok, .NET gerekmez
+· ya da [sürüm sayfası](https://github.com/Solar-eng/CLI-Pomodoro-Timer/releases/latest)
 
 1. Zip'i indir, bir klasöre çıkar.
 2. `Odak.exe`'yi çift tıkla. Windows "Bilinmeyen yayıncı" derse **Ek bilgi → Yine de çalıştır**.
