@@ -10,6 +10,18 @@ Odaklanmak için yazılmış pomodoro zamanlayıcılar. Aynı işi üç ayrı y�
 
 Hepsi aynı akışı izler: **25 dk çalış → 5 dk kısa mola**, her 4 seansın ardından **uzun mola**. Süreler, otomatik geçiş ve sesli uyarı ayarlanabilir; tamamlanan seanslar kaydedilir.
 
+## ⬇️ Hemen indir (Windows)
+
+[![Windows için indir](https://img.shields.io/badge/⬇_Odak.exe_indir-Windows_10%2F11-ff7a59?style=for-the-badge)](../../raw/main/indir/Odak-1.0.0-win-x64.zip)
+
+[**`Odak-1.0.0-win-x64.zip`**](../../raw/main/indir/Odak-1.0.0-win-x64.zip) — 41 MB · kurulum yok, .NET gerekmez
+
+1. Zip'i indir, bir klasöre çıkar.
+2. `Odak.exe`'yi çift tıkla. Windows "Bilinmeyen yayıncı" derse **Ek bilgi → Yine de çalıştır**.
+3. İstersen `Odak.exe`'yi masaüstüne kopyala.
+
+> Kaynak koddan kendin derlemek istersen aşağıdaki *Masaüstü sürümü* bölümüne bak.
+
 ---
 
 ## 🖥 Terminal sürümü — `pomo`
