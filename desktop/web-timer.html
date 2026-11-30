@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Odak · 25/5</title>
+<style>
+  :root{
+    --bg:#0b0d12;
+    --panel:#12151d;
+    --panel-2:#171b25;
+    --line:rgba(255,255,255,.07);
+    --text:#e9ecf3;
+    --muted:#8b93a7;
+    --accent:#ff7a59;
+    --accent-2:#ffb27a;
+    --focus:#ff7a59;
+    --break:#4fd1c5;
+    --radius:22px;
+    --font:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--font);
+    background:
+      radial-gradient(900px 600px at 12% -10%, rgba(255,122,89,.16), transparent 60%),
+      radial-gradient(800px 600px at 95% 110%, rgba(79,209,197,.13), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    min-height:100%;
+    -webkit-font-smoothing:antialiased;
+    padding:28px 20px 48px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
+  @media (max-width:900px){ .wrap{grid-template-columns:1fr} }
+
+  header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:4px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:38px;height:38px;border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;color:#1b0f0b;font-weight:800;font-size:18px;
+    box-shadow:0 8px 24px rgba(255,122,89,.28);
+  }
+  .brand h1{font-size:17px;letter-spacing:.2px;font-weight:650}
+  .brand p{font-size:12px;color:var(--muted);margin-top:2px}
+  .stats{display:flex;gap:10px}
+  .stat{
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    border-radius:14px;padding:9px 14px;min-width:88px;text-align:center;
+  }
+  .stat b{display:block;font-size:18px;font-weight:700;letter-spacing:-.3px}
+  .stat span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+
+  /* ---- timer card ---- */
+  .timer-card{
+    position:relative;background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line);border-radius:calc(var(--radius) + 6px);
+    padding:34px 28px 26px;display:flex;flex-direction:column;align-items:center;
+    overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  .timer-card::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(420px 300px at 50% 0%, color-mix(in srgb, var(--ring-color) 22%, transparent), transparent 70%);
+    transition:background .5s;
+  }
+  .modes{display:flex;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:5px;position:relative;z-index:1}
+  .modes button{
+    font-family:inherit;font-size:12.5px;font-weight:600;color:var(--muted);
+    background:transparent;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;transition:.2s;
+  }
+  .modes button.active{background:rgba(255,255,255,.1);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+  .modes button:hover:not(.active){color:var(--text)}
+
+  .ring-wrap{position:relative;margin:26px 0 8px;width:min(300px,72vw);aspect-ratio:1}
+  .ring{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring .track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:10}
+  .ring .bar{fill:none;stroke:var(--ring-color);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .3s linear, stroke .5s}
+  .ring-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:6px}
+  .time{font-size:clamp(44px,9vw,62px);font-weight:750;letter-spacing:-2.5px;font-variant-numeric:tabular-nums;line-height:1}
+  .phase{font-size:11.5px;letter-spacing:2.2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .session-dots{display:flex;gap:7px;justify-content:center;margin-top:4px}
+  .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.14)}
+  .dot.on{background:var(--focus);box-shadow:0 0 10px rgba(255,122,89,.7)}
+
+  .controls{display:flex;align-items:center;gap:12px;margin-top:20px;position:relative;z-index:1}
+  .btn{
+    font-family:inherit;cursor:pointer;border:0;transition:transform .15s, filter .2s, background .2s;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#1b0f0b;
+    font-size:15px;font-weight:750;letter-spacing:.2px;padding:14px 42px;border-radius:16px;
+    box-shadow:0 12px 30px rgba(255,122,89,.3);
+  }
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-ghost{
+    background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.11)}
+  .btn-ghost svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .task-line{margin-top:18px;font-size:13px;color:var(--muted);text-align:center;min-height:18px;position:relative;z-index:1}
+  .task-line b{color:var(--text);font-weight:600}
+
+  /* ---- side panel ---- */
+  .side{display:grid;gap:18px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .card h2 small{font-weight:600;letter-spacing:0;text-transform:none;font-size:11px;color:#5d657a}
+
+  .add-row{display:flex;gap:8px;margin-bottom:12px}
+  .add-row input{
+    flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;
+    color:var(--text);font-family:inherit;font-size:13px;padding:10px 12px;outline:none;transition:.2s;
+  }
+  .add-row input::placeholder{color:#5d657a}
+  .add-row input:focus{border-color:rgba(255,122,89,.55);background:rgba(255,255,255,.08)}
+  .add-row button{
+    background:rgba(255,255,255,.09);border:1px solid var(--line);color:var(--text);
+    border-radius:12px;width:40px;font-size:19px;font-weight:500;cursor:pointer;font-family:inherit;
+  }
+  .add-row button:hover{background:rgba(255,255,255,.15)}
+
+  ul.tasks{list-style:none;display:grid;gap:7px;max-height:240px;overflow:auto}
+  ul.tasks li{
+    display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.03);
+    border:1px solid transparent;border-radius:12px;padding:9px 10px;font-size:13.5px;cursor:pointer;transition:.15s;
+  }
+  ul.tasks li:hover{background:rgba(255,255,255,.06)}
+  ul.tasks li.active{border-color:rgba(255,122,89,.5);background:rgba(255,122,89,.1)}
+  ul.tasks li.done .label{text-decoration:line-through;color:#5d657a}
+  .check{
+    width:17px;height:17px;border-radius:6px;border:1.5px solid rgba(255,255,255,.25);
+    display:grid;place-items:center;flex:0 0 auto;font-size:11px;color:#1b0f0b;
+  }
+  ul.tasks li.done .check{background:var(--break);border-color:var(--break)}
+  .label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .del{background:none;border:0;color:#5d657a;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;opacity:0;transition:.15s}
+  ul.tasks li:hover .del{opacity:1}
+  .del:hover{color:#ff6b6b;background:rgba(255,107,107,.12)}
+  .empty{font-size:12.5px;color:#5d657a;text-align:center;padding:14px 0}
+
+  .pomo-count{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;padding:4px 2px 0}
+  .pomo-count b{color:var(--text)}
+
+  .settings{display:grid;gap:10px}
+  .field{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+  .field input{
+    width:70px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-family:inherit;font-size:13px;text-align:center;padding:8px;outline:none;
+  }
+  .field input:focus{border-color:rgba(255,122,89,.55)}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+  .switch{width:36px;height:20px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;transition:.2s;flex:0 0 auto}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+  .toggle input{display:none}
+  .toggle input:checked + .switch{background:var(--accent)}
+  .toggle input:checked + .switch::after{transform:translateX(16px)}
+
+  .history-list{display:grid;gap:6px;max-height:200px;overflow:auto;font-size:12.5px}
+  .history-list div{display:flex;justify-content:space-between;gap:8px;color:var(--muted);padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.03)}
+  .history-list div span:last-child{color:var(--text);font-variant-numeric:tabular-nums}
+
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:rgba(20,24,33,.95);border:1px solid var(--line);border-radius:14px;padding:12px 20px;
+    font-size:13px;box-shadow:0 16px 40px rgba(0,0,0,.5);transition:.3s;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">◎</div>
+      <div>
+        <h1>Odak</h1>
+        <p>25 dk çalış · 5 dk dinlen</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statToday">0</b><span>bugün</span></div>
+      <div class="stat"><b id="statTotal">0</b><span>toplam</span></div>
+      <div class="stat"><b id="statMin">0</b><span>dakika</span></div>
+    </div>
+  </header>
+
+  <section class="timer-card" id="timerCard" style="--ring-color:var(--focus)">
+    <div class="modes">
+      <button data-mode="focus" class="active">Odak</button>
+      <button data-mode="short">Kısa mola</button>
+      <button data-mode="long">Uzun mola</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 200 200">
+        <circle class="track" cx="100" cy="100" r="92"></circle>
+        <circle class="bar" id="ringBar" cx="100" cy="100" r="92"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="time" id="time">25:00</div>
+        <div class="phase" id="phaseLabel">Odak zamanı</div>
+        <div class="session-dots" id="dots"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-ghost" id="resetBtn" title="Sıfırla">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </button>
+      <button class="btn btn-primary" id="startBtn">Başlat</button>
+      <button class="btn btn-ghost" id="skipBtn" title="Atla">
+        <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/></svg>
+      </button>
+    </div>
+    <div class="task-line" id="taskLine">Bir görev seç ya da yenisini ekle</div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Görevler <small id="taskMeta"></small></h2>
+      <div class="add-row">
+        <input id="taskInput" placeholder="Ne üzerinde çalışacaksın?" maxlength="80" />
+        <button id="addTaskBtn" title="Ekle">+</button>
+      </div>
+      <ul class="tasks" id="taskList"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Ayarlar</h2>
+      <div class="settings">
+        <label class="field">Odak <input type="number" id="focusMin" min="1" max="120" value="25" /> dk</label>
+        <label class="field">Kısa mola <input type="number" id="shortMin" min="1" max="60" value="5" /> dk</label>
+        <label class="field">Uzun mola <input type="number" id="longMin" min="1" max="90" value="15" /> dk</label>
+        <label class="field">Uzun mola aralığı <input type="number" id="longEvery" min="2" max="12" value="4" /> </label>
+        <label class="toggle"><input type="checkbox" id="autoNext" checked /><span class="switch"></span> Otomatik geçiş</label>
+        <label class="toggle"><input type="checkbox" id="soundOn" checked /><span class="switch"></span> Sesli uyarı</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bugünün geçmişi <small id="historyMeta"></small></h2>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STORE_KEY = 'odak.v1';
+  const todayKey = () => new Date().toISOString().slice(0, 10);
+
+  /* ---------- state ---------- */
+  const defaults = {
+    settings: { focus: 25, short: 5, long: 15, longEvery: 4, autoNext: true, soundOn: true },
+    tasks: [],            // {id, label, done, pomos}
+    activeTask: null,
+    completed: 0,         // today's completed focus sessions
+    total: 0,             // all-time completed focus sessions
+    totalMinutes: 0,
+    history: [],          // {at, mode, minutes, label}
+    day: todayKey(),
+    cycle: 0              // focus sessions in current long-break cycle
+  };
+  let s = load();
+
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      const merged = { ...defaults, ...raw, settings: { ...defaults.settings, ...(raw.settings || {}) } };
+      if (merged.day !== todayKey()) { merged.day = todayKey(); merged.completed = 0; merged.history = []; }
+      return merged;
+    } catch { return { ...defaults }; }
+  }
+  function save() { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+
+  /* ---------- timer ---------- */
+  const MODES = {
+    focus: { key: 'focus', label: 'Odak zamanı', color: 'var(--focus)' },
+    short: { key: 'short', label: 'Kısa mola', color: 'var(--break)' },
+    long:  { key: 'long',  label: 'Uzun mola', color: 'var(--break)' }
+  };
+  let mode = 'focus';
+  let remaining = s.settings.focus * 60; // seconds
+  let running = false;
+  let tickId = null;
+  let endAt = 0;
+
+  const ringBar = $('ringBar');
+  const R = 92, C = 2 * Math.PI * R;
+  ringBar.style.strokeDasharray = C;
+  ringBar.style.strokeDashoffset = 0;
+
+  function modeSeconds(m) { return s.settings[m] * 60; }
+
+  function render() {
+    const total = modeSeconds(mode);
+    const m = Math.floor(remaining / 60), sec = remaining % 60;
+    $('time').textContent = `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    $('phaseLabel').textContent = MODES[mode].label;
+    $('timerCard').style.setProperty('--ring-color', MODES[mode].color);
+    const pct = total ? (total - remaining) / total : 0;
+    ringBar.style.strokeDashoffset = C * pct;
+    document.title = `${$('time').textContent} · ${MODES[mode].label} · Odak`;
+
+    $('startBtn').textContent = running ? 'Duraklat' : (remaining < total ? 'Devam et' : 'Başlat');
+    document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+
+    // session dots
+    const n = s.settings.longEvery;
+    $('dots').innerHTML = Array.from({ length: n }, (_, i) => `<span class="dot ${i < s.cycle ? 'on' : ''}"></span>`).join('');
+
+    // active task line
+    const t = s.tasks.find(x => x.id === s.activeTask);
+    $('taskLine').innerHTML = t ? `Çalışıyorsun: <b>${esc(t.label)}</b>` : 'Bir görev seç ya da yenisini ekle';
+
+    // stats
+    $('statToday').textContent = s.completed;
+    $('statTotal').textContent = s.total;
+    $('statMin').textContent = s.totalMinutes;
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    endAt = Date.now() + remaining * 1000;
+    tickId = setInterval(tick, 250);
+    render();
+  }
+  function pause() {
+    running = false;
+    clearInterval(tickId);
+    tickId = null;
+    remaining = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+    render();
+  }
+  function toggle() { running ? pause() : start(); }
+
+  function tick() {
+    const left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+    if (left !== remaining) { remaining = left; render(); }
+    if (left <= 0) complete();
+  }
+
+  function complete() {
+    running = false;
+    clearInterval(tickId); tickId = null;
+
+    if (mode === 'focus') {
+      s.completed++; s.total++; s.totalMinutes += s.settings.focus;
+      s.cycle = (s.cycle + 1) % s.settings.longEvery;
+      const t = s.tasks.find(x => x.id === s.activeTask);
+      if (t) t.pomos = (t.pomos || 0) + 1;
+      s.history.unshift({ at: Date.now(), mode: 'focus', minutes: s.settings.focus, label: t ? t.label : 'Serbest odak' });
+      s.history = s.history.slice(0, 30);
+      save(); chime(); toast(`Odak tamam! ${s.settings.focus} dakika kaydedildi 🎉`);
+      const next = s.cycle === 0 ? 'long' : 'short';
+      if (s.settings.autoNext) switchMode(next, true);
+      else { remaining = modeSeconds(mode); }
+    } else {
+      s.history.unshift({ at: Date.now(), mode: mode, minutes: s.settings[mode], label: 'Mola' });
+      s.history = s.history.slice(0, 30);
+      save(); chime(); toast('Mola bitti, odaklanma zamanı ☕');
+      if (s.settings.autoNext) switchMode('focus', true);
+      else remaining = modeSeconds(mode);
+    }
+    renderAll();
+  }
+
+  function switchMode(m, autostart = false) {
+    pause();
+    mode = m;
+    remaining = modeSeconds(m);
+    render();
+    if (autostart) start();
+  }
+
+  function resetTimer() {
+    pause();
+    remaining = modeSeconds(mode);
+    render();
+  }
+
+  function skip() {
+    pause();
+    const next = mode === 'focus' ? (s.cycle === s.settings.longEvery - 1 ? 'long' : 'short') : 'focus';
+    switchMode(next, false);
+  }
+
+  /* ---------- audio ---------- */
+  let actx = null;
+  function chime() {
+    if (!s.settings.soundOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.18, 0.36].forEach((d, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'sine';
+        o.frequency.value = [660, 880, 1100][i];
+        g.gain.setValueAtTime(0.0001, actx.currentTime + d);
+        g.gain.exponentialRampToValueAtTime(0.18, actx.currentTime + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d + 0.35);
+        o.connect(g); g.connect(actx.destination);
+        o.start(actx.currentTime + d); o.stop(actx.currentTime + d + 0.4);
+      });
+    } catch {}
+  }
+
+  /* ---------- toast ---------- */
+  let toastId = null;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastId);
+    toastId = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  /* ---------- tasks ---------- */
+  const esc = str => String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function renderTasks() {
+    const ul = $('taskList');
+    if (!s.tasks.length) { ul.innerHTML = `<div class="empty">Henüz görev yok — yukarıdan ekle.</div>`; }
+    else {
+      ul.innerHTML = s.tasks.map(t => `
+        <li class="${t.done ? 'done' : ''} ${t.id === s.activeTask ? 'active' : ''}" data-id="${t.id}">
+          <span class="check">${t.done ? '✓' : ''}</span>
+          <span class="label">${esc(t.label)}</span>
+          ${t.pomos ? `<span style="font-size:11px;color:#5d657a">${t.pomos}●</span>` : ''}
+          <button class="del" data-del="${t.id}" title="Sil">×</button>
+        </li>`).join('');
+    }
+    const open = s.tasks.filter(t => !t.done).length;
+    $('taskMeta').textContent = `${open}/${s.tasks.length} açık`;
+  }
+
+  function addTask() {
+    const input = $('taskInput');
+    const label = input.value.trim();
+    if (!label) return;
+    const id = 't' + Date.now().toString(36);
+    s.tasks.unshift({ id, label, done: false, pomos: 0 });
+    if (!s.activeTask) s.activeTask = id;
+    input.value = '';
+    save(); renderTasks(); render();
+  }
+
+  $('addTaskBtn').onclick = addTask;
+  $('taskInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+  $('taskList').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const id = del.dataset.del;
+      s.tasks = s.tasks.filter(t => t.id !== id);
+      if (s.activeTask === id) s.activeTask = s.tasks.find(t => !t.done)?.id || null;
+      save(); renderTasks(); render(); return;
+    }
+    const li = e.target.closest('li[data-id]');
+    if (!li) return;
+    const t = s.tasks.find(x => x.id === li.dataset.id);
+    if (!t) return;
+    if (e.target.closest('.check')) { t.done = !t.done; if (t.done && s.activeTask === t.id) s.activeTask = null; }
+    else { s.activeTask = t.id; t.done = false; }
+    save(); renderTasks(); render();
+  });
+
+  /* ---------- history ---------- */
+  function renderHistory() {
+    const list = $('historyList');
+    if (!s.history.length) { list.innerHTML = `<div style="justify-content:center;color:#5d657a">Bugün henüz seans yok.</div>`; }
+    else {
+      list.innerHTML = s.history.slice(0, 12).map(h => {
+        const d = new Date(h.at);
+        const time = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        return `<div><span>${time} · ${esc(h.label)}</span><span>${h.minutes} dk</span></div>`;
+      }).join('');
+    }
+    $('historyMeta').textContent = `${s.history.filter(h => h.mode === 'focus').length} seans`;
+  }
+
+  /* ---------- settings ---------- */
+  const settingInputs = { focus: 'focusMin', short: 'shortMin', long: 'longMin', longEvery: 'longEvery' };
+  Object.entries(settingInputs).forEach(([key, id]) => {
+    const el = $(id);
+    el.value = s.settings[key];
+    el.addEventListener('change', () => {
+      const v = Math.max(1, Math.min(120, parseInt(el.value, 10) || 1));
+      el.value = v; s.settings[key] = v;
+      if (!running && key !== 'longEvery') { remaining = modeSeconds(mode); }
+      save(); render();
+    });
+  });
+  $('autoNext').checked = s.settings.autoNext;
+  $('autoNext').onchange = e => { s.settings.autoNext = e.target.checked; save(); };
+  $('soundOn').checked = s.settings.soundOn;
+  $('soundOn').onchange = e => { s.settings.soundOn = e.target.checked; save(); };
+
+  /* ---------- wiring ---------- */
+  $('startBtn').onclick = toggle;
+  $('resetBtn').onclick = resetTimer;
+  $('skipBtn').onclick = skip;
+  document.querySelectorAll('.modes button').forEach(b => {
+    b.onclick = () => switchMode(b.dataset.mode, false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input')) return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.key.toLowerCase() === 'r') resetTimer();
+  });
+
+  function renderAll() { render(); renderTasks(); renderHistory(); }
+
+  // keep countdown accurate when tab was in background
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && running) tick();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

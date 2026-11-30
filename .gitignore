@@ -1,0 +1,14 @@
+# Derleme çıktıları
+bin/
+obj/
+out/
+helper/
+
+# Kullanıcıya özel
+*.user
+*.suo
+.vs/
+__pycache__/
+*.egg-info/
+.venv/
+*.db
