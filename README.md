@@ -1,11 +1,12 @@
-# 🍅 pomo — Pomodoro, üç yüzde
+# 🍅 pomo — Pomodoro, dört yüzde
 
-Odaklanmak için yazılmış pomodoro zamanlayıcılar. Aynı işi üç ayrı yüzden yapar: **terminal**, **masaüstü** ve **tarayıcı**.
+Odaklanmak için yazılmış pomodoro zamanlayıcılar. Aynı işi dört ayrı yüzden yapar: **terminal**, **masaüstü (Windows)**, **mobil (iPhone / Android)** ve **tarayıcı**.
 
 | Sürüm | Nerede çalışır | Dosya |
 | --- | --- | --- |
 | 🖥 **Terminal** | Terminal / komut satırı (Python) | [`pomo/`](pomo) |
 | 🪟 **Masaüstü** | Windows (C# / WinForms) | [`desktop/`](desktop) |
+| 📱 **Mobil** | iPhone / iPad (Safari) ve Android (Chrome) — kurulabilir web uygulaması | [`mobile/`](mobile) |
 | 🌐 **Tarayıcı** | Her tarayıcı, tek HTML dosyası | [`desktop/web-timer.html`](desktop/web-timer.html) |
 
 Hepsi aynı akışı izler: **25 dk çalış → 5 dk kısa mola**, her 4 seansın ardından **uzun mola**. Süreler, otomatik geçiş ve sesli uyarı ayarlanabilir; tamamlanan seanslar kaydedilir.
@@ -22,6 +23,28 @@ Hepsi aynı akışı izler: **25 dk çalış → 5 dk kısa mola**, her 4 seans�
 3. İstersen `Odak.exe`'yi masaüstüne kopyala.
 
 > Kaynak koddan kendin derlemek istersen aşağıdaki *Masaüstü sürümü* bölümüne bak.
+
+## 📱 iPhone ve Android'de kullan
+
+Odak mobilde de aynı uygulama: **kurulum yok, mağaza yok** — tarayıcıdan açıp ana ekrana ekliyorsun, sonrasında simgeden açılıp tam ekran çalışıyor (internet gerekmez).
+
+[![Mobilde aç](https://img.shields.io/badge/📱_Mobilde_aç-Odak-4fd1c5?style=for-the-badge)](https://solar-eng.github.io/CLI-Pomodoro-Timer/mobile/)
+
+**Bağlantı:** `https://solar-eng.github.io/CLI-Pomodoro-Timer/mobile/`
+
+| Telefon | Adımlar |
+| --- | --- |
+| **iPhone / iPad (Safari)** | Bağlantıyı Safari'de aç → **Paylaş** ⬆️ → **Ana Ekrana Ekle** → Ekle |
+| **Android (Chrome)** | Bağlantıyı Chrome'da aç → sağ üst **⋮** → **Ana ekrana ekle** / **Uygulamayı yükle** → Ekle |
+
+Mobil sürümde olanlar:
+- Telefona uyan tek sütunlu düzen, güvenli alan (çentik) desteği, büyük dokunma hedefleri
+- **Ekran açık kalır:** sayaç çalışırken telefon uykuya geçmez (Wake Lock)
+- **Çevrimdışı çalışır:** bir kez açıldıktan sonra internet gerekmez (service worker)
+- Uygulama simgesi, tam ekran (standalone) görünüm, kısayoldan "Odak başlat" / "Kısa mola"
+- Görevler, ayarlar ve seans geçmişi cihazda saklanır
+
+Kendi sunucunda yayınlamak istersen: `mobile/` klasörünü herhangi bir statik hosting'e (GitHub Pages, Netlify, Vercel…) kopyala, hepsi bu. Zip olarak da indirebilirsin: [`Odak-mobile.zip`](https://github.com/Solar-eng/CLI-Pomodoro-Timer/releases/latest/download/Odak-mobile.zip)
 
 ---
 
