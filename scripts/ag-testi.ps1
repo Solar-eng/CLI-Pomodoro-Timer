@@ -28,42 +28,43 @@ $r = [ordered]@{
 function Format-Speed([double]$bps) { "{0:N1} MB/s ({1:N0} Mbps)" -f ($bps / 1MB), ($bps * 8 / 1MB) }
 
 # --- indirme: tek akış, 3 ölçüm -------------------------------------------
+# Kaynak: proof.ovh.net (100 MB sabit dosya). speed.cloudflare.com hız testi
+# dakikada 2-3 istekten sonra HTTP 429 döndürüyor, art arda ölçümde yanıltıyor.
+$URL = "https://proof.ovh.net/files/100Mb.dat"
 1..3 | ForEach-Object {
-  $out = curl.exe -s -o NUL -w "%{speed_download}" "https://speed.cloudflare.com/__down?bytes=20000000&r=$_"
-  if ($out -match '^\d') { $r.indirme_tek += [double]$out }
+  $out = curl.exe -s -o NUL -m 45 -w "%{speed_download} %{http_code}" "$URL`?r=$_"
+  $p = "$out".Trim() -split '\s+'
+  if ($p.Count -ge 2 -and $p[1] -eq "200" -and [double]$p[0] -gt 0) { $r.indirme_tek += [double]$p[0] }
+  else { Write-Warning "tek akış ölçümü #$_ alınamadı (HTTP $($p[1]))" }
+  Start-Sleep -Milliseconds 400
 }
 
 # --- indirme: 4 paralel akış ----------------------------------------------
-# Tek bir PowerShell süreci içinde 4 eşzamanlı HTTP akışı (.NET HttpClient).
+# Ayrı süreçler (Start-Job / Start-Process) çıktıyı güvenilir aktarmıyor;
+# toplam hız bayt / geçen süre ile hesaplanıyor.
 $r.indirme_par = 0
-try {
-  Add-Type -AssemblyName System.Net.Http
-  $client = [System.Net.Http.HttpClient]::new()
-  $client.Timeout = [TimeSpan]::FromSeconds(60)
-  $secs = 15
-  $sw = [Diagnostics.Stopwatch]::StartNew()
-  $tasks = 1..4 | ForEach-Object {
-    $url = "https://speed.cloudflare.com/__down?bytes=$($secs * 4000000)&p=$_"
-    $client.GetByteArrayAsync($url)
-  }
-  [Threading.Tasks.Task]::WaitAll($tasks, 120000) | Out-Null
-  $sw.Stop()
-  $bytes = 0
-  foreach ($t in $tasks) { if ($t.Status -eq 'RanToCompletion') { $bytes += $t.Result.Length } }
-  if ($bytes -gt 0 -and $sw.Elapsed.TotalSeconds -gt 0) {
-    $r.indirme_par = [double]$bytes / $sw.Elapsed.TotalSeconds
-  }
-  $client.Dispose()
-} catch { $r.indirme_par = 0 }
+$parDir = Join-Path $env:TEMP ("ag-par-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $parDir | Out-Null
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$procs = 1..4 | ForEach-Object {
+  Start-Process -FilePath "curl.exe" -NoNewWindow -PassThru `
+    -ArgumentList @("-s", "-m", "60", "-o", (Join-Path $parDir "$_.bin"), "$URL`?p=$_")
+}
+$procs | ForEach-Object { $_.WaitForExit(90000) | Out-Null }
+$sw.Stop()
+$bytes = 0
+Get-ChildItem $parDir -Filter *.bin -ErrorAction SilentlyContinue | ForEach-Object { $bytes += $_.Length }
+if ($bytes -gt 0 -and $sw.Elapsed.TotalSeconds -gt 0) { $r.indirme_par = [double]$bytes / $sw.Elapsed.TotalSeconds }
+Remove-Item $parDir -Recurse -Force -ErrorAction SilentlyContinue
 
 # --- yükleme: 8 MB, 3 ölçüm -----------------------------------------------
 $tmp = Join-Path $env:TEMP "ag-testi-up.bin"
-$bytes = New-Object byte[] (8MB)
-(New-Object Random).NextBytes($bytes)
-[IO.File]::WriteAllBytes($tmp, $bytes)
+$bytesArr = New-Object byte[] (8MB)
+(New-Object Random).NextBytes($bytesArr)
+[IO.File]::WriteAllBytes($tmp, $bytesArr)
 1..3 | ForEach-Object {
-  $out = curl.exe -s -o NUL -w "%{speed_upload}" -X POST --data-binary "@$tmp" "https://speed.cloudflare.com/__up?r=$_"
-  if ($out -match '^\d') { $r.yukleme += [double]$out }
+  $out = curl.exe -s -o NUL -m 60 -w "%{speed_upload}" -X POST --data-binary "@$tmp" "https://speed.cloudflare.com/__up?r=$_"
+  if ("$out" -match '^\d') { $r.yukleme += [double]$out } else { Write-Warning "yükleme ölçümü #$_ alınamadı" }
 }
 Remove-Item $tmp -ErrorAction SilentlyContinue
 

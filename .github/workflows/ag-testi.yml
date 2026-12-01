@@ -58,26 +58,35 @@ jobs:
     steps:
       - name: İndirme hızı (tek akış, 3 ölçüm)
         run: |
+          # Kaynak: proof.ovh.net 100 MB sabit dosya. speed.cloudflare.com hız testi
+          # dakikada 2-3 istekten sonra HTTP 429 döndürüyor -> art arda ölçüm yanıltıcı.
+          # Ölçüm her zaman bayt / süre; curl'ün -w çıktısına güvenilmiyor.
+          URL="https://proof.ovh.net/files/100Mb.dat"
           for i in 1 2 3; do
-            curl -s -o /dev/null -w "tek akış #$i: %{speed_download} B/s (%{time_total} s)\n" \
-              "https://speed.cloudflare.com/__down?bytes=20000000&r=$i"
+            start=$(date +%s%N)
+            bytes=$(curl -s -m 60 "$URL?r=$i" | wc -c)
+            end=$(date +%s%N)
+            awk -v b="$bytes" -v t="$((end - start))" -v i="$i" 'BEGIN {
+              if (b < 1000000) { printf "tek akış #%d: ölçüm alınamadı (%d bayt)\n", i, b; exit }
+              printf "tek akış #%d: %.1f MB/s (%.0f Mbps), %d MB, %.2f s\n", i, b/1048576/(t/1e9), b*8/1e6/(t/1e9), b/1048576, t/1e9
+            }'
+            sleep 1
           done
 
       - name: İndirme hızı (4 paralel akış)
         run: |
-          # curl'ü arka planda tek tek başlatıp dosyaya yazmak yerine 4 eşzamanlı
-          # istek: curl'ün -w çıktısı yönlendirmede güvenilmez.
-          secs=15
-          for i in 1 2 3 4; do
-            curl -s -o "par_$i.bin" "https://speed.cloudflare.com/__down?bytes=$((secs * 4000000))&p=$i" &
-          done
+          URL="https://proof.ovh.net/files/100Mb.dat"
           start=$(date +%s%N)
+          for i in 1 2 3 4; do
+            curl -s -m 90 -o "par_$i.bin" "$URL?p=$i" &
+          done
           wait
           end=$(date +%s%N)
           bytes=$(cat par_*.bin | wc -c)
           awk -v b="$bytes" -v t="$((end - start))" 'BEGIN {
-            printf "paralel toplam: %.1f MB/s (%.0f Mbps), %.1f s\n", b/1048576, b*8/1e6/t*1e9, t/1e9
+            printf "paralel toplam: %.1f MB/s (%.0f Mbps), %d MB, %.2f s\n", b/1048576/(t/1e9), b*8/1e6/(t/1e9), b/1048576, t/1e9
           }'
+          echo "Not: bu sunucu bulutta, ev hattından geçmez — ev hızı için scripts/ag-testi.ps1"
 
       - name: Gecikme (ping)
         run: |
@@ -86,12 +95,17 @@ jobs:
             ping -c 4 -W 2 "$host" | tail -2 || echo "$host yanıt vermedi"
           done
 
-      - name: Yükleme hızı (küçük POST, 3 ölçüm)
+      - name: Yükleme hızı (20 MB, 2 ölçüm)
         run: |
-          for i in 1 2 3; do
-            head -c 8000000 /dev/urandom > up.bin
-            curl -s -o /dev/null -w "yükleme #$i: %{speed_upload} B/s\n" \
-              -X POST --data-binary @up.bin "https://speed.cloudflare.com/__up?r=$i"
+          head -c 20000000 /dev/urandom > up.bin
+          for i in 1 2; do
+            start=$(date +%s%N)
+            code=$(curl -s -o /dev/null -m 120 -w "%{http_code}" -X POST --data-binary @up.bin "https://speed.cloudflare.com/__up?r=$i")
+            end=$(date +%s%N)
+            awk -v b=20000000 -v t="$((end - start))" -v i="$i" -v c="$code" 'BEGIN {
+              if (c != "200") { printf "yükleme #%d: ölçüm alınamadı (HTTP %s)\n", i, c; exit }
+              printf "yükleme #%d: %.1f MB/s (%.0f Mbps), %.2f s\n", i, b/1048576/(t/1e9), b*8/1e6/(t/1e9), t/1e9
+            }'
           done
           rm -f up.bin
 
