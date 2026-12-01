@@ -87,12 +87,14 @@
     position:relative;background:linear-gradient(180deg,var(--panel),var(--panel-2));
     border:1px solid var(--line);border-radius:calc(var(--radius) + 6px);
     padding:34px 28px 26px;display:flex;flex-direction:column;align-items:center;
-    overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);
+    overflow:hidden;
   }
+  /* Halka renkli parıltı: color-mix() yerine düz renk + opacity (bazı mobil
+     tarayıcılarda color-mix ilk boyamayı bekletiyordu). */
   .timer-card::before{
     content:"";position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(420px 300px at 50% 0%, color-mix(in srgb, var(--ring-color) 22%, transparent), transparent 70%);
-    transition:background .5s;
+    background:radial-gradient(420px 300px at 50% 0%, var(--ring-color), transparent 70%);
+    opacity:.18;transition:opacity .3s;
   }
   .modes{display:flex;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:5px;position:relative;z-index:1}
   .modes button{
@@ -105,7 +107,7 @@
   .ring-wrap{position:relative;margin:26px 0 8px;width:min(300px,72vw);aspect-ratio:1}
   .ring{width:100%;height:100%;transform:rotate(-90deg)}
   .ring .track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:10}
-  .ring .bar{fill:none;stroke:var(--ring-color);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .3s linear, stroke .5s}
+  .ring .bar{fill:none;stroke:var(--ring-color);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .25s linear, stroke .3s;will-change:stroke-dashoffset}
   .ring-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:6px}
   .time{font-size:clamp(44px,9vw,62px);font-weight:750;letter-spacing:-2.5px;font-variant-numeric:tabular-nums;line-height:1}
   .phase{font-size:11.5px;letter-spacing:2.2px;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -322,44 +324,73 @@
   let endAt = 0;
 
   const ringBar = $('ringBar');
+  const timeEl = $('time'), phaseEl = $('phaseLabel'), cardEl = $('timerCard');
+  const startBtn = $('startBtn'), dotsEl = $('dots'), taskLineEl = $('taskLine');
+  const modeBtns = [...document.querySelectorAll('.modes button')];
   const R = 92, C = 2 * Math.PI * R;
   ringBar.style.strokeDasharray = C;
   ringBar.style.strokeDashoffset = 0;
 
   function modeSeconds(m) { return s.settings[m] * 60; }
 
+  // Son yazılan değerler: aynı şeyi tekrar DOM'a yazmıyoruz (her yazma = yeniden
+  // boyama). Sayaç saniyede bir, sadece değişen düğümü günceller.
+  let shown = {};
+  function setText(el, key, val) {
+    if (shown[key] === val) return;
+    shown[key] = val;
+    el.textContent = val;
+  }
+  function setStyle(el, key, prop, val) {
+    if (shown[key] === val) return;
+    shown[key] = val;
+    el.style.setProperty(prop, val);
+  }
+
   function render() {
     const total = modeSeconds(mode);
     const m = Math.floor(remaining / 60), sec = remaining % 60;
-    $('time').textContent = `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
-    $('phaseLabel').textContent = MODES[mode].label;
-    $('timerCard').style.setProperty('--ring-color', MODES[mode].color);
+    const clock = `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    setText(timeEl, 'clock', clock);
+    setText(phaseEl, 'phase', MODES[mode].label);
+    setStyle(cardEl, 'ring', '--ring-color', MODES[mode].color);
     const pct = total ? (total - remaining) / total : 0;
-    ringBar.style.strokeDashoffset = C * pct;
-    document.title = `${$('time').textContent} · ${MODES[mode].label} · Odak`;
+    const offset = String(Math.round(C * pct * 10) / 10);
+    if (shown.offset !== offset) { shown.offset = offset; ringBar.style.strokeDashoffset = offset; }
+    const title = `${clock} · ${MODES[mode].label} · Odak`;
+    if (shown.title !== title) { shown.title = title; document.title = title; }
 
-    $('startBtn').textContent = running ? 'Duraklat' : (remaining < total ? 'Devam et' : 'Başlat');
-    document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    setText(startBtn, 'startBtn', running ? 'Duraklat' : (remaining < total ? 'Devam et' : 'Başlat'));
+    for (const b of modeBtns) {
+      const on = b.dataset.mode === mode;
+      if (b.classList.contains('active') !== on) b.classList.toggle('active', on);
+    }
 
     // session dots
     const n = s.settings.longEvery;
-    $('dots').innerHTML = Array.from({ length: n }, (_, i) => `<span class="dot ${i < s.cycle ? 'on' : ''}"></span>`).join('');
+    if (shown.dots !== n + ':' + s.cycle) {
+      shown.dots = n + ':' + s.cycle;
+      dotsEl.innerHTML = Array.from({ length: n }, (_, i) => `<span class="dot ${i < s.cycle ? 'on' : ''}"></span>`).join('');
+    }
 
     // active task line
     const t = s.tasks.find(x => x.id === s.activeTask);
-    $('taskLine').innerHTML = t ? `Çalışıyorsun: <b>${esc(t.label)}</b>` : 'Bir görev seç ya da yenisini ekle';
+    const line = t ? `Çalışıyorsun: <b>${esc(t.label)}</b>` : 'Bir görev seç ya da yenisini ekle';
+    if (shown.line !== line) { shown.line = line; taskLineEl.innerHTML = line; }
 
     // stats
-    $('statToday').textContent = s.completed;
-    $('statTotal').textContent = s.total;
-    $('statMin').textContent = s.totalMinutes;
+    setText($('statToday'), 'statToday', String(s.completed));
+    setText($('statTotal'), 'statTotal', String(s.total));
+    setText($('statMin'), 'statMin', String(s.totalMinutes));
   }
 
   function start() {
     if (running) return;
     running = true;
     endAt = Date.now() + remaining * 1000;
-    tickId = setInterval(tick, 250);
+    // 250 ms yerine 500 ms: saniye başına yarısı kadar uyanma, aynı hassasiyet
+    // (kalan süre her zaman endAt'ten hesaplanıyor).
+    tickId = setInterval(tick, 500);
     acquireWakeLock();
     render();
   }
@@ -549,9 +580,17 @@
     try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch {}
   }
 
-  /* ---------- service worker (çevrimdışı) ---------- */
+  /* ---------- service worker (çevrimdışı + hızlı açılış) ---------- */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      // Yeni sürüm indiğinde hemen devralsın.
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (sw) sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) reg.waiting?.postMessage('skip-waiting');
+        });
+      });
+    }).catch(() => {});
   }
 
   /* ---------- wiring ---------- */
@@ -568,6 +607,8 @@
   });
 
   function renderAll() { render(); renderTasks(); renderHistory(); }
+
+  // Uygulama içi gezinme yok; dış bağlantılar dokunulmadan açılsın.
 
   // keep countdown accurate when tab was in background
   document.addEventListener('visibilitychange', () => {
