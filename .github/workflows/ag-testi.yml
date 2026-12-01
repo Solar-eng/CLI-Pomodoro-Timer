@@ -1,0 +1,154 @@
+# Ağ testleri: hız, gecikme, DNS ve DNS önbelleği (Actions sunucusu = bulut tarafı).
+# Not: Actions makinesi senin Wi-Fi / Superbox hattını göremez; modem testi burada değil,
+# bilgisayarda `scripts/ag-testi.ps1` ile yapılır. Buradaki testler internet servis
+# sağlayıcısının dış tarafını ve DNS çözümleyicilerini ölçer.
+name: Ag Testi
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1' # her pazartesi 06:00 UTC (09:00 Türkiye saati)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ag-testi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dns:
+    name: DNS (1.1.1.1 / 8.8.8.8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ağ arayüzünü göster
+        run: |
+          echo "Çalıştırıcı: $(hostname)"
+          ip -brief addr | sed -n '1,10p'
+          echo "Çalıştırıcı bölgesi: $(curl -s https://ipinfo.io/org || true)"
+
+      - name: DNS önbelleğinde olmayan sorguların süresi
+        run: |
+          echo "| Resolver | Sorgu | Süre |"; echo "|---|---|---|"
+          for ns in 1.1.1.1 8.8.8.8; do
+            for i in 1 2 3; do
+              name="hiz-$RANDOM-$(date +%s).google.com"
+              out=$(dig +tries=1 +time=3 "$name" @$ns | grep -E '^;; Query time' || echo ';; Query time: -')
+              echo "| $ns | $name | ${out#*Query time: } |"
+            done
+          done
+          echo
+          echo "Aynı ad 3 kez sorulunca (önbellek):"
+          for ns in 1.1.1.1 8.8.8.8; do
+            dig +short +tries=1 +time=3 google.com @$ns >/dev/null || true
+            for i in 1 2 3; do
+              dig +tries=1 +time=3 google.com @$ns | grep -E '^;; Query time' | sed "s/^/$ns #$i /"
+            done
+          done
+
+  hiz:
+    name: Hız ve gecikme
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: İndirme hızı (tek akış, 3 ölçüm)
+        run: |
+          for i in 1 2 3; do
+            curl -s -o /dev/null -w "tek akış #$i: %{speed_download} B/s (%{time_total} s)\n" \
+              "https://speed.cloudflare.com/__down?bytes=20000000&r=$i"
+          done
+
+      - name: İndirme hızı (4 paralel akış)
+        run: |
+          # curl'ü arka planda tek tek başlatıp dosyaya yazmak yerine 4 eşzamanlı
+          # istek: curl'ün -w çıktısı yönlendirmede güvenilmez.
+          secs=15
+          for i in 1 2 3 4; do
+            curl -s -o "par_$i.bin" "https://speed.cloudflare.com/__down?bytes=$((secs * 4000000))&p=$i" &
+          done
+          start=$(date +%s%N)
+          wait
+          end=$(date +%s%N)
+          bytes=$(cat par_*.bin | wc -c)
+          awk -v b="$bytes" -v t="$((end - start))" 'BEGIN {
+            printf "paralel toplam: %.1f MB/s (%.0f Mbps), %.1f s\n", b/1048576, b*8/1e6/t*1e9, t/1e9
+          }'
+
+      - name: Gecikme (ping)
+        run: |
+          for host in 1.1.1.1 8.8.8.8 github.com; do
+            echo "== $host"
+            ping -c 4 -W 2 "$host" | tail -2 || echo "$host yanıt vermedi"
+          done
+
+      - name: Yükleme hızı (küçük POST, 3 ölçüm)
+        run: |
+          for i in 1 2 3; do
+            head -c 8000000 /dev/urandom > up.bin
+            curl -s -o /dev/null -w "yükleme #$i: %{speed_upload} B/s\n" \
+              -X POST --data-binary @up.bin "https://speed.cloudflare.com/__up?r=$i"
+          done
+          rm -f up.bin
+
+  odak:
+    name: Odak mobil — duman testi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dosyalar yerinde mi
+        run: |
+          for f in mobile/index.html mobile/sw.js mobile/manifest.webmanifest mobile/robots.txt \
+                   mobile/icons/icon-192.png mobile/icons/icon-512.png mobile/icons/icon-maskable-512.png; do
+            test -s "$f" && echo "✓ $f" || { echo "✗ eksik: $f"; exit 1; }
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sözdizimi
+        run: |
+          node --check mobile/sw.js
+          node -e "const fs=require('fs');const h=fs.readFileSync('mobile/index.html','utf8');const m=h.match(/<script>([\s\S]*)<\/script>/);if(!m)throw new Error('script yok');fs.writeFileSync('/tmp/_odak.js',m[1]);"
+          node --check /tmp/_odak.js
+
+      - name: Sahte DOM ile sayaç testi
+        run: |
+          cat > /tmp/_smoke.cjs <<'EOF'
+          const fs = require('fs');
+          const html = fs.readFileSync('mobile/index.html', 'utf8');
+          const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
+          const nodes = {};
+          const mk = (id) => ({ id, style: { setProperty() {} }, textContent: '', innerHTML: '',
+            classList: { _s: new Set(), contains(c) { return this._s.has(c); },
+              toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); }, add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); } },
+            addEventListener() {}, dataset: {} });
+          let intervalFn = null;
+          global.document = { getElementById: (id) => (nodes[id] = nodes[id] || mk(id)), querySelectorAll: () => [], addEventListener() {}, title: '' };
+          const ls = {}; global.localStorage = { getItem: (k) => ls[k] || null, setItem: (k, v) => { ls[k] = v; } };
+          global.location = { search: '', protocol: 'http:' };
+          global.navigator = {}; global.URLSearchParams = URLSearchParams;
+          global.setInterval = (f) => { intervalFn = f; return 1; }; global.clearInterval = () => { intervalFn = null; };
+          global.setTimeout = () => 0; global.clearTimeout = () => {};
+          global.fetch = () => Promise.reject(new Error('ağ yok'));
+          const RN = Date.now; let off = 0; Date.now = () => RN() + off;
+          eval(js);
+          const fail = (m) => { console.error('✗', m); process.exit(1); };
+          if (nodes.time.textContent !== '25:00') fail('başlangıç 25:00 değil: ' + nodes.time.textContent);
+          nodes.startBtn.onclick(); off = 600; intervalFn();
+          if (nodes.time.textContent !== '24:59') fail('sayaç işlemiyor: ' + nodes.time.textContent);
+          nodes.startBtn.onclick();
+          if (nodes.startBtn.textContent !== 'Devam et') fail('duraklat düğmesi: ' + nodes.startBtn.textContent);
+          nodes.startBtn.onclick(); off = 600 + 1500; intervalFn();
+          if (nodes.time.textContent !== '24:58') fail('devam etmiyor: ' + nodes.time.textContent);
+          Date.now = RN;
+          console.log('✓ sayaç, duraklat, devam tamam');
+          EOF
+          node /tmp/_smoke.cjs

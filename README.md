@@ -49,6 +49,19 @@ Kendi sunucunda yayınlamak istersen: `mobile/` klasörünü herhangi bir statik
 
 ---
 
+## 🩺 Ağ testi (otomatik)
+
+İnternetin hızını, gecikmesini ve DNS sürelerini ölçen iki otomasyon var. **Hiçbiri ayar değiştirmez**, yalnızca ölçer ve raporlar.
+
+| Nerede | Ne zaman | Ne ölçer | Dosya |
+| --- | --- | --- | --- |
+| 💻 Bu bilgisayar (Windows) | elle: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ag-testi.ps1` (`-Json` ile makine okunur çıktı) | indirme (tek + 4 paralel akış), yükleme, ping, DNS (modem / 1.1.1.1 / 8.8.8.8), Wi-Fi kanalı–sinyal, modem arayüzü | [`scripts/ag-testi.ps1`](scripts/ag-testi.ps1) |
+| ☁️ GitHub Actions | her `main` push'unda, her pazartesi 09:00 (TR) ve elle | DNS çözümleyicileri, indirme/yükleme hızı, ping + Odak mobil duman testi | [`.github/workflows/ag-testi.yml`](.github/workflows/ag-testi.yml) |
+
+> Actions sunucusu **kendi Wi-Fi'ından ve Superbox modeminden geçmez**; oradaki testler bulut tarafını (dış hat, DNS) ölçer. Ev hattı ölçümü bilgisayardaki betikle yapılır. Raporlar depo → **Actions → Ağ Testi** çalıştırmasının günlüklerinde durur.
+
+---
+
 ## 🖥 Terminal sürümü — `pomo`
 
 Şık, hızlı ve dikkat dağıtmayan bir pomodoro; terminalden çıkmadan çalışır.
