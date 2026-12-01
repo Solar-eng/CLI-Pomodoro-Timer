@@ -40,7 +40,8 @@ Odak mobilde de aynı uygulama: **kurulum yok, mağaza yok** — tarayıcıdan a
 Mobil sürümde olanlar:
 - Telefona uyan tek sütunlu düzen, güvenli alan (çentik) desteği, büyük dokunma hedefleri
 - **Ekran açık kalır:** sayaç çalışırken telefon uykuya geçmez (Wake Lock)
-- **Çevrimdışı çalışır:** bir kez açıldıktan sonra internet gerekmez (service worker)
+- **Anında açılır:** ilk açılıştan sonra dosyalar cihazda tutulur, her açılışta ağ beklenmez; güncellemeler arka planda sessizce alınır (service worker, cache-first)
+- **Çevrimdışı çalışır:** bir kez açıldıktan sonra internet gerekmez
 - Uygulama simgesi, tam ekran (standalone) görünüm, kısayoldan "Odak başlat" / "Kısa mola"
 - Görevler, ayarlar ve seans geçmişi cihazda saklanır
 
